@@ -203,6 +203,7 @@
     <string name="delete_all_events_confirmation">Are you sure you want to delete all events and tasks? This will leave your calendars and other settings intact.</string>
     <string name="show_a_grid">Show a grid</string>
     <string name="loop_reminders">Loop reminders until dismissed</string>
+    <string name="hyper_island_reminders">Show reminders in Xiaomi Hyper Island</string>
     <string name="dim_past_events">Dim past events</string>
     <string name="dim_completed_tasks">Dim completed tasks</string>
     <string name="events">Events</string>

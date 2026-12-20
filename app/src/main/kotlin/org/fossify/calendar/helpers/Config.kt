@@ -194,6 +194,11 @@ class Config(context: Context) : BaseConfig(context) {
         get() = prefs.getBoolean(LOOP_REMINDERS, false)
         set(loopReminders) = prefs.edit().putBoolean(LOOP_REMINDERS, loopReminders).apply()
 
+    var hyperIslandReminders: Boolean
+        get() = prefs.getBoolean(HYPER_ISLAND_REMINDERS, true)
+        set(hyperIslandReminders) = prefs.edit().putBoolean(HYPER_ISLAND_REMINDERS, hyperIslandReminders)
+            .apply()
+
     var dimPastEvents: Boolean
         get() = prefs.getBoolean(DIM_PAST_EVENTS, true)
         set(dimPastEvents) = prefs.edit().putBoolean(DIM_PAST_EVENTS, dimPastEvents).apply()

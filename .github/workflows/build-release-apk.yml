@@ -1,0 +1,71 @@
+name: Build release APK
+
+on:
+  workflow_dispatch:
+  pull_request:
+    branches: [main]
+    paths-ignore:
+      - ".github/**"
+      - "CHANGELOG.md"
+      - "docs/**"
+      - "fastlane/**"
+      - "LICENSE"
+      - "README.md"
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build FOSS release APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+
+      - name: Set up JDK
+        uses: actions/setup-java@b843ebf9b913146b38da2eaa7aeddf76074ae1ad
+        with:
+          distribution: "temurin"
+          java-version: "17"
+          cache: "gradle"
+
+      - name: Set up signing
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEY_ALIAS: ${{ secrets.SIGNING_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.SIGNING_KEY_PASSWORD }}
+          KEYSTORE_PASSWORD: ${{ secrets.SIGNING_STORE_PASSWORD }}
+        run: |
+          if [ -n "$KEYSTORE_BASE64" ]; then
+            echo "Using repository signing keystore"
+            echo "$KEYSTORE_BASE64" | base64 --decode > keystore.jks
+            {
+              echo "keyAlias=$KEY_ALIAS"
+              echo "keyPassword=$KEY_PASSWORD"
+              echo "storeFile=../keystore.jks"
+              echo "storePassword=$KEYSTORE_PASSWORD"
+            } > keystore.properties
+          else
+            echo "No signing secrets configured, generating an ephemeral release keystore"
+            keytool -genkeypair -v -keystore keystore.jks -alias release \
+              -keyalg RSA -keysize 2048 -validity 10000 \
+              -storepass android -keypass android \
+              -dname "CN=Calendar Xiaomi CI Build, O=Calendar-Xiaomi"
+            {
+              echo "keyAlias=release"
+              echo "keyPassword=android"
+              echo "storeFile=../keystore.jks"
+              echo "storePassword=android"
+            } > keystore.properties
+          fi
+
+      - name: Build release APK
+        run: ./gradlew assembleFossRelease
+
+      - name: Upload release APK
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: "calendar-release-apk"
+          path: "app/build/outputs/apk/foss/release/*.apk"
+          if-no-files-found: error

@@ -51,6 +51,7 @@ import org.fossify.calendar.helpers.EVENT_OCCURRENCE_TS
 import org.fossify.calendar.helpers.EventsHelper
 import org.fossify.calendar.helpers.FLAG_TASK_COMPLETED
 import org.fossify.calendar.helpers.Formatter
+import org.fossify.calendar.helpers.HyperIslandHelper
 import org.fossify.calendar.helpers.IS_TASK_COMPLETED
 import org.fossify.calendar.helpers.IcsExporter
 import org.fossify.calendar.helpers.MONTH
@@ -567,6 +568,10 @@ fun Context.getNotification(
     val contentText =
         if (publicVersion) resources.getString(R.string.public_event_notification_text) else content
 
+    val markCompletedPendingIntent =
+        if (event.isTask() && !event.isTaskCompleted()) getMarkCompletedPendingIntent(this, event) else null
+    val snoozePendingIntent = getSnoozePendingIntent(this, event)
+
     val builder = NotificationCompat.Builder(this, channelId)
         .setContentTitle(contentTitle)
         .setContentText(contentText)
@@ -579,17 +584,17 @@ fun Context.getNotification(
         .setAutoCancel(true)
         .setChannelId(channelId)
         .apply {
-            if (event.isTask() && !event.isTaskCompleted()) {
+            if (markCompletedPendingIntent != null) {
                 addAction(
                     R.drawable.ic_task_vector,
                     getString(R.string.mark_completed),
-                    getMarkCompletedPendingIntent(this@getNotification, event)
+                    markCompletedPendingIntent
                 )
             }
             addAction(
                 org.fossify.commons.R.drawable.ic_snooze_vector,
                 getString(org.fossify.commons.R.string.snooze),
-                getSnoozePendingIntent(this@getNotification, event)
+                snoozePendingIntent
             )
         }
 
@@ -608,6 +613,22 @@ fun Context.getNotification(
     val notification = builder.build()
     if (config.loopReminders) {
         notification.flags = notification.flags or Notification.FLAG_INSISTENT
+    }
+
+    if (!publicVersion && config.hyperIslandReminders) {
+        HyperIslandHelper.addIslandPayload(
+            notification = notification,
+            context = this,
+            event = event,
+            content = contentText,
+            snoozeIntent = snoozePendingIntent,
+            snoozeIntentType = if (config.useSameSnooze) {
+                HyperIslandHelper.INTENT_TYPE_SERVICE
+            } else {
+                HyperIslandHelper.INTENT_TYPE_ACTIVITY
+            },
+            markCompletedIntent = markCompletedPendingIntent
+        )
     }
     return notification
 }
