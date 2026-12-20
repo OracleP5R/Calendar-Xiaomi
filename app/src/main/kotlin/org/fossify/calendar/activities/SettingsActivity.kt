@@ -45,6 +45,7 @@ import org.fossify.calendar.helpers.EVENTS_LIST_VIEW
 import org.fossify.calendar.helpers.Formatter
 import org.fossify.calendar.helpers.HIGHLIGHT_WEEKENDS
 import org.fossify.calendar.helpers.HIGHLIGHT_WEEKENDS_COLOR
+import org.fossify.calendar.helpers.HYPER_ISLAND_REMINDERS
 import org.fossify.calendar.helpers.IcsExporter
 import org.fossify.calendar.helpers.LAST_EVENT_REMINDER_MINUTES
 import org.fossify.calendar.helpers.LAST_EVENT_REMINDER_MINUTES_2
@@ -203,6 +204,7 @@ class SettingsActivity : SimpleActivity() {
         setupReminderAudioStream()
         setupUseSameSnooze()
         setupLoopReminders()
+        setupHyperIsland()
         setupSnoozeTime()
         setupCaldavSync()
         setupManageSyncedCalendars()
@@ -709,6 +711,14 @@ class SettingsActivity : SimpleActivity() {
         }
     }
 
+    private fun setupHyperIsland() = binding.apply {
+        settingsHyperIsland.isChecked = config.hyperIslandReminders
+        settingsHyperIslandHolder.setOnClickListener {
+            settingsHyperIsland.toggle()
+            config.hyperIslandReminders = settingsHyperIsland.isChecked
+        }
+    }
+
     private fun setupUseSameSnooze() = binding.apply {
         settingsSnoozeTimeHolder.beVisibleIf(config.useSameSnooze)
         settingsUseSameSnooze.isChecked = config.useSameSnooze
@@ -1141,6 +1151,7 @@ class SettingsActivity : SimpleActivity() {
                 put(REPLACE_DESCRIPTION, config.replaceDescription)
                 put(SHOW_GRID, config.showGrid)
                 put(LOOP_REMINDERS, config.loopReminders)
+                put(HYPER_ISLAND_REMINDERS, config.hyperIslandReminders)
                 put(DIM_PAST_EVENTS, config.dimPastEvents)
                 put(DIM_COMPLETED_TASKS, config.dimCompletedTasks)
                 put(ALLOW_CHANGING_TIME_ZONES, config.allowChangingTimeZones)
@@ -1256,6 +1267,7 @@ class SettingsActivity : SimpleActivity() {
                 REPLACE_DESCRIPTION -> config.replaceDescription = value.toBoolean()
                 SHOW_GRID -> config.showGrid = value.toBoolean()
                 LOOP_REMINDERS -> config.loopReminders = value.toBoolean()
+                HYPER_ISLAND_REMINDERS -> config.hyperIslandReminders = value.toBoolean()
                 DIM_PAST_EVENTS -> config.dimPastEvents = value.toBoolean()
                 DIM_COMPLETED_TASKS -> config.dimCompletedTasks = value.toBoolean()
                 ALLOW_CHANGING_TIME_ZONES -> config.allowChangingTimeZones = value.toBoolean()
