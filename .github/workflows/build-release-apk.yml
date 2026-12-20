@@ -69,3 +69,51 @@ jobs:
           name: "calendar-release-apk"
           path: "app/build/outputs/apk/foss/release/*.apk"
           if-no-files-found: error
+
+  publish:
+    name: Publish release
+    needs: build
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    outputs:
+      blob_sha: ${{ steps.blob.outputs.sha }}
+    steps:
+      - name: Download release APK
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: "calendar-release-apk"
+          path: apk
+
+      - name: Create GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          apks=(apk/*.apk)
+          [[ ${#apks[@]} == 1 ]] || { echo "::error::Expected one release APK"; exit 1; }
+          tag="1.12.2-hyperisland"
+          if gh release view "$tag" >/dev/null 2>&1; then
+            gh release upload "$tag" "${apks[0]}" --clobber
+          else
+            gh release create "$tag" "${apks[0]}" \
+              --title "1.12.2 (25) - Xiaomi Hyper Island" \
+              --notes "Release APK built from main with Xiaomi Hyper Island support for event reminders."
+          fi
+
+      - name: Upload APK as git blob
+        id: blob
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          apks=(apk/*.apk)
+          base64 -w0 "${apks[0]}" > apk.b64
+          jq -n --rawfile content apk.b64 '{content: $content, encoding: "base64"}' > blob.json
+          sha=$(gh api --method POST "repos/${GITHUB_REPOSITORY}/git/blobs" --input blob.json --jq .sha)
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+          echo "APK git blob: $sha" >> "$GITHUB_STEP_SUMMARY"
