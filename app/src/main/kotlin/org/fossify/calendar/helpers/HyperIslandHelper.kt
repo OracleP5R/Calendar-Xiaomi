@@ -8,7 +8,9 @@ import android.os.Bundle
 import org.fossify.calendar.R
 import org.fossify.calendar.models.Event
 import org.json.JSONArray
+import org.json.JSONException
 import org.json.JSONObject
+import org.fossify.commons.extensions.showErrorToast
 
 /**
  * Attaches Xiaomi Hyper Island (超级岛, also known as "Focus Notification") payloads to event
@@ -117,7 +119,8 @@ object HyperIslandHelper {
             }
 
             JSONObject().put("param_v2", paramV2).toString()
-        } catch (e: Exception) {
+        } catch (e: JSONException) {
+            context.showErrorToast(e)
             null
         }
     }
@@ -190,25 +193,29 @@ object HyperIslandHelper {
             leftContent = Formatter.getTimeFromTS(context, event.endTS).takeIf { it != leftTitle }
         }
 
+        val leftTextInfo = JSONObject().apply {
+            put("title", leftTitle)
+            if (leftContent != null) {
+                put("content", leftContent)
+            }
+        }
+
+        val rightTextInfo = JSONObject().apply {
+            put("title", event.title)
+            val location = event.location.trim()
+            if (location.isNotEmpty()) {
+                put("content", location)
+            }
+        }
+
         val bigIslandArea = JSONObject().apply {
             put("imageTextInfoLeft", JSONObject().apply {
                 put("type", 1)
-                put("textInfo", JSONObject().apply {
-                    put("title", leftTitle)
-                    if (leftContent != null) {
-                        put("content", leftContent)
-                    }
-                })
+                put("textInfo", leftTextInfo)
             })
             put("imageTextInfoRight", JSONObject().apply {
                 put("type", 2)
-                put("textInfo", JSONObject().apply {
-                    put("title", event.title)
-                    val location = event.location.trim()
-                    if (location.isNotEmpty()) {
-                        put("content", location)
-                    }
-                })
+                put("textInfo", rightTextInfo)
             })
         }
 
